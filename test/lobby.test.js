@@ -1,0 +1,20 @@
+'use strict';
+var assert = require('assert');
+var child = require('child_process').spawn(process.execPath, ['server/server.js'], { env: Object.assign({}, process.env, { PORT: '39073' }), stdio: ['ignore', 'pipe', 'inherit'] });
+var base = 'http://127.0.0.1:39073';
+async function api(path, data) { var res = await fetch(base + path, data ? { method: 'POST', body: JSON.stringify(data) } : {}); return { status: res.status, data: await res.json() }; }
+async function test() {
+  var hello = await api('/api/hello'); assert.strictEqual(hello.data.service, 'new-year-quiz');
+  var players = [], response;
+  for (var i = 0; i < 16; i++) { response = await api('/api/join', {}); assert.strictEqual(response.status, 200); players.push(response.data); }
+  assert.strictEqual((await api('/api/join', {})).status, 409);
+  for (i = 0; i < 15; i++) { response = await api('/api/ready', { id: players[i].id, ready: true }); assert.strictEqual(response.data.state.phase, 'lobby'); }
+  response = await api('/api/ready', { id: players[15].id, ready: true }); assert.strictEqual(response.data.state.phase, 'started');
+  response = await api('/api/pulse', { id: players[0].id }); assert.strictEqual(response.data.state.players.length, 16);
+  response = await api('/api/join', { id: players[0].id }); assert.strictEqual(response.data.id, players[0].id);
+  assert.strictEqual((await api('/api/ready', { id: 'invalid', ready: true })).status, 404);
+  console.log('OK: 16 игроков, лимит, готовность, начало и переподключение');
+}
+child.stdout.once('data', function () { test().then(function () { child.kill(); }, function (err) { console.error(err); child.kill(); process.exitCode = 1; }); });
+child.on('error', function (err) { console.error(err); process.exitCode = 1; });
+setTimeout(function () { if (!child.killed) { console.error('Тайм-аут теста'); child.kill(); process.exitCode = 1; } }, 15000).unref();

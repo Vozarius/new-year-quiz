@@ -2,20 +2,65 @@
 var http = require('http');
 var fs = require('fs');
 var path = require('path');
+var crypto = require('crypto');
+var qr = require('./qr');
 var port = Number(process.env.PORT || 3000);
-var files = { '/': ['index.html', 'text/html; charset=utf-8'], '/index.html': ['index.html', 'text/html; charset=utf-8'], '/style.css': ['style.css', 'text/css; charset=utf-8'], '/app.js': ['app.js', 'application/javascript; charset=utf-8'] };
+var players = [];
+var phase = 'lobby';
+var files = {
+  '/': ['app/index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['app/index.html', 'text/html; charset=utf-8'],
+  '/style.css': ['app/style.css', 'text/css; charset=utf-8'],
+  '/app.js': ['app/app.js', 'application/javascript; charset=utf-8'],
+  '/play': ['player/index.html', 'text/html; charset=utf-8'],
+  '/player.js': ['player/player.js', 'application/javascript; charset=utf-8'],
+  '/player.css': ['player/player.css', 'text/css; charset=utf-8']
+};
+function clean() {
+  var now = Date.now(), previous = players.length;
+  players = players.filter(function (p) { return now - p.seen < 45000; });
+  if (previous && !players.length) { phase = 'lobby'; }
+  else if (phase === 'lobby' && players.length && players.length < previous && players.every(function (p) { return p.ready; })) { phase = 'started'; }
+}
+function state() { clean(); return { phase: phase, players: players.map(function (p) { return { name: p.name, ready: p.ready }; }), maxPlayers: 16 }; }
+function send(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); }
+function find(id) { return players.filter(function (p) { return p.id === id; })[0]; }
+function body(req, cb) { var s = ''; req.on('data', function (chunk) { s += chunk; if (s.length > 4096) { req.destroy(); } }); req.on('end', function () { try { cb(JSON.parse(s || '{}')); } catch (e) { cb({}); } }); }
 http.createServer(function (req, res) {
   var pathname = req.url.split('?')[0];
-  if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
-  if (pathname === '/api/hello') {
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ ok: true, service: 'new-year-quiz' }));
-    return;
+  if (req.method === 'GET' && pathname === '/api/hello') { send(res, 200, { ok: true, service: 'new-year-quiz' }); return; }
+  if (req.method === 'GET' && pathname === '/api/state') { send(res, 200, state()); return; }
+  if (req.method === 'GET' && pathname === '/api/qr') {
+    try {
+      var match = /(?:\?|&)url=([^&]*)/.exec(req.url), url = match ? decodeURIComponent(match[1]) : '';
+      if (!/^https?:\/\/[^\s\/?#]+\/play$/i.test(url)) { throw new Error('Invalid URL'); }
+      var svg = qr(url); res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }); res.end(svg);
+    } catch (e) { send(res, 400, { error: 'Некорректный адрес QR-кода' }); } return;
   }
-  if (!files[pathname]) { res.writeHead(404); res.end('Not found'); return; }
-  fs.readFile(path.join(__dirname, '..', 'app', files[pathname][0]), function (err, data) {
-    if (err) { res.writeHead(500); res.end('Server error'); return; }
-    res.writeHead(200, { 'Content-Type': files[pathname][1], 'Cache-Control': 'no-store' });
-    res.end(data);
+  if (req.method === 'POST' && pathname.indexOf('/api/') === 0) {
+    body(req, function (input) {
+      clean(); var player = find(input.id);
+      if (pathname === '/api/join') {
+        if (player) { player.seen = Date.now(); send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state() }); return; }
+        if (phase !== 'lobby') { send(res, 409, { error: 'Игра уже началась.' }); return; }
+        if (players.length >= 16) { send(res, 409, { error: 'Все 16 мест заняты.' }); return; }
+        var used = {}; players.forEach(function (p) { used[p.name] = true; }); var number = 1; while (used['Игрок ' + number]) { number++; }
+        player = { id: crypto.randomBytes(16).toString('hex'), name: 'Игрок ' + number, ready: false, seen: Date.now() }; players.push(player);
+        send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state() }); return;
+      }
+      if (pathname === '/api/pulse' || pathname === '/api/ready' || pathname === '/api/leave') {
+        if (!player) { send(res, 404, { error: 'Подключение потеряно. Обновите страницу.' }); return; }
+        player.seen = Date.now();
+        if (pathname === '/api/leave') { players = players.filter(function (p) { return p !== player; }); }
+        if (pathname === '/api/ready' && phase === 'lobby') { player.ready = !!input.ready; if (players.length > 0 && players.every(function (p) { return p.ready; })) { phase = 'started'; } }
+        send(res, 200, { name: player.name, ready: player.ready, state: state() }); return;
+      }
+      send(res, 404, { error: 'Неизвестный запрос' });
+    }); return;
+  }
+  if (req.method !== 'GET' || !files[pathname]) { send(res, 404, { error: 'Не найдено' }); return; }
+  fs.readFile(path.join(__dirname, '..', files[pathname][0]), function (err, data) {
+    if (err) { send(res, 500, { error: 'Ошибка сервера' }); return; }
+    res.writeHead(200, { 'Content-Type': files[pathname][1], 'Cache-Control': 'no-store' }); res.end(data);
   });
 }).listen(port, '0.0.0.0', function () { console.log('Сервер запущен на порту ' + port); });
