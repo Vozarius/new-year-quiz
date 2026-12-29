@@ -1,0 +1,11 @@
+{
+  "name": "new-year-quiz-tv",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Клиент викторины для TizenBrew",
+  "packageType": "app",
+  "appName": "Новогодняя викторина",
+  "appPath": "app/index.html",
+  "keys": [],
+  "scripts": { "start": "node server/server.js" }
+}
