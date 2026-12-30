@@ -4,6 +4,8 @@
   var title = document.getElementById('title'), list = document.getElementById('question-list');
   var question = document.getElementById('question'), empty = document.getElementById('empty');
   var text = document.getElementById('question-text'), options = document.getElementById('options');
+  var imageField = document.getElementById('question-image'), videoField = document.getElementById('question-video');
+  var preview = document.getElementById('preview-area'), video = document.getElementById('preview-video'), videoTimer = null;
   var file = document.getElementById('file'), notice = document.getElementById('notice');
   function tell(message, success) { notice.hidden = !message; notice.textContent = message || ''; notice.className = 'notice' + (success ? ' success' : ''); }
   function changed() { dirty = true; tell(''); summary(); }
@@ -34,12 +36,31 @@
     var q; title.value = quiz.title; listQuestions(); question.hidden = selected < 0; empty.hidden = selected >= 0;
     if (selected < 0) { return; }
     q = quiz.questions[selected]; document.getElementById('question-number').textContent = 'ВОПРОС ' + (selected + 1) + ' ИЗ ' + quiz.questions.length;
+    preview.hidden = true; clearTimeout(videoTimer); video.pause(); video.removeAttribute('src'); video.load(); imageField.value = q.image || ''; videoField.value = q.video || '';
     text.value = q.text; document.getElementById('move-up').disabled = selected === 0; document.getElementById('move-down').disabled = selected === quiz.questions.length - 1; renderOptions();
   }
   function add() { quiz.questions.push({ text: '', options: ['', '', '', ''], correct: [] }); selected = quiz.questions.length - 1; changed(); render(); text.focus(); }
   function canDiscard() { return !dirty || window.confirm('Есть несохранённые изменения. Продолжить без сохранения?'); }
   title.oninput = function () { quiz.title = title.value; changed(); };
   text.oninput = function () { quiz.questions[selected].text = text.value; changed(); listQuestions(); };
+  function mediaInput(field, name) { field.oninput = function () { var value = field.value.replace(/^\s+|\s+$/g, ''); if (value) { quiz.questions[selected][name] = value; } else { delete quiz.questions[selected][name]; } changed(); preview.hidden = true; clearTimeout(videoTimer); video.pause(); }; }
+  mediaInput(imageField, 'image'); mediaInput(videoField, 'video');
+  document.getElementById('preview').onclick = function () {
+    var q = quiz.questions[selected], image = document.getElementById('preview-image'), output = document.getElementById('preview-options');
+    var errors = QuizFormat.validate({ version: 1, title: 'Предпросмотр', questions: [q] });
+    if (errors.length) { tell('Исправьте перед предпросмотром:\n' + errors.join('\n')); return; }
+    tell(''); clearTimeout(videoTimer); preview.hidden = false; image.hidden = !q.image; if (q.image) { image.src = q.image; } else { image.removeAttribute('src'); }
+    document.getElementById('preview-text').textContent = q.text; output.textContent = '';
+    q.options.forEach(function (answer, index) { var p = document.createElement('p'); p.textContent = (index + 1) + '. ' + answer; output.appendChild(p); });
+    document.getElementById('reveal').hidden = false; document.getElementById('preview-answer').hidden = true; document.getElementById('preview-error').hidden = true;
+    video.pause(); video.hidden = true; video.removeAttribute('src'); video.load();
+  };
+  document.getElementById('reveal').onclick = function () {
+    var q = quiz.questions[selected], answer = document.getElementById('preview-answer');
+    answer.textContent = 'Правильный ответ: ' + q.correct.map(function (index) { return q.options[index]; }).join(', '); answer.hidden = false; this.hidden = true;
+    if (q.video) { videoTimer = setTimeout(function () { video.hidden = false; video.src = q.video; video.load(); var result = video.play(); if (result && result.catch) { result.catch(function () { document.getElementById('preview-error').textContent = 'Нажмите кнопку воспроизведения видео.'; document.getElementById('preview-error').hidden = false; }); } }, 3000); }
+  };
+  video.onerror = function () { document.getElementById('preview-error').textContent = 'Не удалось воспроизвести видео. Проверьте адрес и формат.'; document.getElementById('preview-error').hidden = false; };
   document.getElementById('add').onclick = document.getElementById('add-first').onclick = add;
   document.getElementById('add-option').onclick = function () { quiz.questions[selected].options.push(''); changed(); renderOptions(); options.lastChild.querySelector('input[type=text]').focus(); };
   document.getElementById('remove-question').onclick = function () { if (!window.confirm('Удалить этот вопрос?')) { return; } quiz.questions.splice(selected, 1); selected = quiz.questions.length ? Math.min(selected, quiz.questions.length - 1) : -1; changed(); render(); };

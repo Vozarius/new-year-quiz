@@ -18,6 +18,11 @@ var files = {
   '/editor/format.js': ['editor/format.js', 'application/javascript; charset=utf-8'],
   '/editor/editor.js': ['editor/editor.js', 'application/javascript; charset=utf-8'],
   '/examples/quiz.json': ['examples/quiz.json', 'application/json; charset=utf-8'],
+  '/examples/new-year-200.json': ['examples/new-year-200.json', 'application/json; charset=utf-8'],
+  '/media/holiday.png': ['media/holiday.png', 'image/png'],
+  '/media/feast.png': ['media/feast.png', 'image/png'],
+  '/media/winter.png': ['media/winter.png', 'image/png'],
+  '/media/world.png': ['media/world.png', 'image/png'],
   '/play': ['player/index.html', 'text/html; charset=utf-8'],
   '/player.js': ['player/player.js', 'application/javascript; charset=utf-8'],
   '/player.css': ['player/player.css', 'text/css; charset=utf-8']
@@ -34,6 +39,22 @@ function find(id) { return players.filter(function (p) { return p.id === id; })[
 function body(req, cb) { var s = ''; req.on('data', function (chunk) { s += chunk; if (s.length > 4096) { req.destroy(); } }); req.on('end', function () { try { cb(JSON.parse(s || '{}')); } catch (e) { cb({}); } }); }
 http.createServer(function (req, res) {
   var pathname = req.url.split('?')[0];
+  if (req.method === 'GET' && /^\/media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(png|jpe?g|webp|gif|mp4|webm)$/i.test(pathname) && pathname.indexOf('..') === -1) {
+    var file = path.join(__dirname, '..', pathname), ext = path.extname(pathname).toLowerCase();
+    var types = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+    fs.stat(file, function (err, info) {
+      if (err || !info.isFile()) { send(res, 404, { error: 'Медиафайл не найден' }); return; }
+      var start = 0, end = info.size - 1, code = 200, range = req.headers.range, match, headers = { 'Content-Type': types[ext], 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' };
+      if (range) {
+        match = /^bytes=(\d+)-(\d*)$/.exec(range);
+        if (!match || Number(match[1]) >= info.size || (match[2] && Number(match[2]) < Number(match[1]))) { res.writeHead(416, { 'Content-Range': 'bytes */' + info.size }); res.end(); return; }
+        start = Number(match[1]); end = match[2] ? Math.min(Number(match[2]), end) : end; code = 206; headers['Content-Range'] = 'bytes ' + start + '-' + end + '/' + info.size;
+      }
+      headers['Content-Length'] = Math.max(0, end - start + 1); res.writeHead(code, headers);
+      if (!info.size) { res.end(); return; }
+      var stream = fs.createReadStream(file, { start: start, end: end }); stream.on('error', function () { res.destroy(); }); stream.pipe(res);
+    }); return;
+  }
   if (req.method === 'GET' && pathname === '/api/hello') { send(res, 200, { ok: true, service: 'new-year-quiz' }); return; }
   if (req.method === 'GET' && pathname === '/api/state') { send(res, 200, state()); return; }
   if (req.method === 'GET' && pathname === '/api/qr') {

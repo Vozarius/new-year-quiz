@@ -5,9 +5,10 @@ var base = 'http://127.0.0.1:39073';
 async function api(path, data) { var res = await fetch(base + path, data ? { method: 'POST', body: JSON.stringify(data) } : {}); return { status: res.status, data: await res.json() }; }
 async function test() {
   var hello = await api('/api/hello'); assert.strictEqual(hello.data.service, 'new-year-quiz');
-  for (var url of ['/editor', '/editor/style.css', '/editor/format.js', '/editor/editor.js', '/examples/quiz.json']) {
+  for (var url of ['/editor', '/editor/style.css', '/editor/format.js', '/editor/editor.js', '/examples/quiz.json', '/examples/new-year-200.json', '/media/holiday.png']) {
     var page = await fetch(base + url); assert.strictEqual(page.status, 200, url); assert.strictEqual(page.headers.get('cache-control'), 'no-store');
   }
+  var media = await fetch(base + '/media/holiday.png', { headers: { Range: 'bytes=0-9' } }); assert.strictEqual(media.status, 206); assert.strictEqual((await media.arrayBuffer()).byteLength, 10);
   var players = [], response;
   for (var i = 0; i < 16; i++) { response = await api('/api/join', {}); assert.strictEqual(response.status, 200); players.push(response.data); }
   assert.strictEqual((await api('/api/join', {})).status, 409);

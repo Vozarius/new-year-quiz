@@ -4,6 +4,9 @@ var validate = require('../editor/format').validate;
 var fs = require('fs');
 var quiz = JSON.parse(fs.readFileSync('examples/quiz.json', 'utf8').replace(/^\uFEFF/, ''));
 assert.deepStrictEqual(validate(quiz), []);
+var big = JSON.parse(fs.readFileSync('examples/new-year-200.json', 'utf8'));
+assert.strictEqual(big.questions.length, 200);
+assert.deepStrictEqual(validate(big), []);
 assert.deepStrictEqual(JSON.parse(JSON.stringify(quiz)), quiz);
 function rejected(change, expected) { var copy = JSON.parse(JSON.stringify(quiz)); change(copy); assert(validate(copy).some(function (msg) { return msg.indexOf(expected) >= 0; }), expected); }
 rejected(function (q) { q.title = ' '; }, 'название');
@@ -13,4 +16,6 @@ rejected(function (q) { q.questions[0].correct = [0, 0]; }, 'повторяет�
 rejected(function (q) { q.questions[0].correct = []; }, 'правильный ответ');
 rejected(function (q) { q.questions[0].options[0] = ''; }, 'введите текст');
 rejected(function (q) { q.questions[0].extra = 'значение'; }, 'неизвестное поле');
+rejected(function (q) { q.questions[0].image = 'javascript:alert(1)'; }, 'image');
+rejected(function (q) { q.questions[0].video = 5; }, 'video');
 console.log('OK: формат JSON, несколько ответов и ошибки валидации');

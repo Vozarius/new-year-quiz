@@ -16,8 +16,13 @@
     for (i = 0; i < quiz.questions.length; i++) {
       q = quiz.questions[i]; n = 'Вопрос ' + (i + 1);
       if (!q || typeof q !== 'object' || Array.isArray(q)) { errors.push(n + ': ожидается объект.'); continue; }
-      extra(q, ['text', 'options', 'correct'], n);
+      extra(q, ['text', 'options', 'correct', 'image', 'video'], n);
       if (!text(q.text)) { errors.push(n + ': укажите текст вопроса.'); }
+      ['image', 'video'].forEach(function (field) {
+        if (q[field] !== undefined && (typeof q[field] !== 'string' || (q[field] && !/^(https?:\/\/[^\s]+|\/[^\s]*)$/i.test(q[field])))) {
+          errors.push(n + ': ' + field + ' должен быть ссылкой http(s) или путём, начинающимся с /.');
+        }
+      });
       if (!Array.isArray(q.options)) { errors.push(n + ': поле options должно быть массивом.'); continue; }
       if (q.options.length < 2) { errors.push(n + ': нужно как минимум два варианта.'); }
       for (j = 0; j < q.options.length; j++) { if (!text(q.options[j])) { errors.push(n + ', вариант ' + (j + 1) + ': введите текст.'); } }
