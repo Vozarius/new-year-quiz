@@ -6,7 +6,12 @@ var crypto = require('crypto');
 var qr = require('./qr');
 var port = Number(process.env.PORT || 3000);
 var players = [];
-var phase = 'lobby';
+var quizPath = process.env.QUIZ_FILE || path.join(__dirname, '..', 'examples', 'new-year-200.json');
+var quiz = JSON.parse(fs.readFileSync(quizPath, 'utf8').replace(/^\uFEFF/, ''));
+var quizErrors = require('../editor/format').validate(quiz);
+if (quizErrors.length) { throw new Error('Ошибка файла викторины: ' + quizErrors.join('; ')); }
+function seconds(name, fallback) { var n = Number(process.env[name]); return isFinite(n) && n > 0 ? n * 1000 : fallback * 1000; }
+var game = require('./game')(quiz, { questionMs: seconds('QUESTION_SECONDS', 30), answerMs: seconds('ANSWER_SECONDS', 10), videoMaxMs: seconds('VIDEO_MAX_SECONDS', 120) });
 var files = {
   '/': ['app/index.html', 'text/html; charset=utf-8'],
   '/index.html': ['app/index.html', 'text/html; charset=utf-8'],
@@ -30,10 +35,10 @@ var files = {
 function clean() {
   var now = Date.now(), previous = players.length;
   players = players.filter(function (p) { return now - p.seen < 45000; });
-  if (previous && !players.length) { phase = 'lobby'; }
-  else if (phase === 'lobby' && players.length && players.length < previous && players.every(function (p) { return p.ready; })) { phase = 'started'; }
+  if (previous && !players.length) { game.reset(); }
+  else if (game.state().phase === 'lobby' && players.length && players.length < previous && players.every(function (p) { return p.ready; })) { game.start(players); }
 }
-function state() { clean(); return { phase: phase, players: players.map(function (p) { return { name: p.name, ready: p.ready }; }), maxPlayers: 16 }; }
+function state(id) { clean(); var current = game.state(id); current.players = players.map(function (p) { return { name: p.name, ready: p.ready, score: p.score || 0 }; }); current.maxPlayers = 16; return current; }
 function send(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); }
 function find(id) { return players.filter(function (p) { return p.id === id; })[0]; }
 function body(req, cb) { var s = ''; req.on('data', function (chunk) { s += chunk; if (s.length > 4096) { req.destroy(); } }); req.on('end', function () { try { cb(JSON.parse(s || '{}')); } catch (e) { cb({}); } }); }
@@ -68,19 +73,30 @@ http.createServer(function (req, res) {
     body(req, function (input) {
       clean(); var player = find(input.id);
       if (pathname === '/api/join') {
-        if (player) { player.seen = Date.now(); send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state() }); return; }
-        if (phase !== 'lobby') { send(res, 409, { error: 'Игра уже началась.' }); return; }
+        if (player) { player.seen = Date.now(); send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state(player.id) }); return; }
+        if (game.state().phase !== 'lobby') { send(res, 409, { error: 'Игра уже началась.' }); return; }
         if (players.length >= 16) { send(res, 409, { error: 'Все 16 мест заняты.' }); return; }
         var used = {}; players.forEach(function (p) { used[p.name] = true; }); var number = 1; while (used['Игрок ' + number]) { number++; }
         player = { id: crypto.randomBytes(16).toString('hex'), name: 'Игрок ' + number, ready: false, seen: Date.now() }; players.push(player);
-        send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state() }); return;
+        send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state(player.id) }); return;
       }
+      if (pathname === '/api/video-done') { send(res, 200, { advanced: game.videoDone(input.questionIndex), state: state() }); return; }
       if (pathname === '/api/pulse' || pathname === '/api/ready' || pathname === '/api/leave') {
         if (!player) { send(res, 404, { error: 'Подключение потеряно. Обновите страницу.' }); return; }
         player.seen = Date.now();
-        if (pathname === '/api/leave') { players = players.filter(function (p) { return p !== player; }); }
-        if (pathname === '/api/ready' && phase === 'lobby') { player.ready = !!input.ready; if (players.length > 0 && players.every(function (p) { return p.ready; })) { phase = 'started'; } }
-        send(res, 200, { name: player.name, ready: player.ready, state: state() }); return;
+        if (pathname === '/api/leave') {
+          players = players.filter(function (p) { return p !== player; });
+          if (!players.length) { game.reset(); }
+          else if (game.state().phase === 'lobby' && players.every(function (p) { return p.ready; })) { game.start(players); }
+        }
+        if (pathname === '/api/ready' && game.state().phase === 'lobby') { player.ready = !!input.ready; if (players.length > 0 && players.every(function (p) { return p.ready; })) { game.start(players); } }
+        send(res, 200, { name: player.name, ready: player.ready, state: state(player.id) }); return;
+      }
+      if (pathname === '/api/answer') {
+        if (!player) { send(res, 404, { error: 'Подключение потеряно. Обновите страницу.' }); return; }
+        player.seen = Date.now(); var problem = game.submit(player.id, input.questionIndex, input.answers);
+        if (problem) { send(res, 400, { error: problem, state: state(player.id) }); return; }
+        send(res, 200, { name: player.name, ready: player.ready, state: state(player.id) }); return;
       }
       send(res, 404, { error: 'Неизвестный запрос' });
     }); return;

@@ -1,0 +1,40 @@
+'use strict';
+var assert = require('assert');
+var time = 0;
+var quiz = { title: 'Тест', questions: [
+  { text: 'Первый', options: ['A', 'B', 'C'], correct: [0, 2], image: '/media/a.png', video: '/media/a.mp4' },
+  { text: 'Второй', options: ['Да', 'Нет'], correct: [0] }
+] };
+var players = [{ id: 'one' }, { id: 'two' }];
+var game = require('../server/game')(quiz, { questionMs: 30000, answerMs: 10000, videoMaxMs: 120000 }, function () { return time; });
+game.start(players);
+assert.strictEqual(game.state('one').phase, 'question');
+assert.strictEqual(game.state('one').question.correct, undefined);
+assert.strictEqual(game.state('one').question.video, undefined);
+assert(game.submit('one', 0, [0, 0]));
+assert.strictEqual(game.submit('one', 0, [2, 0]), null);
+assert(game.submit('one', 0, [1]));
+assert.strictEqual(game.state('one').answered, true);
+assert.strictEqual(game.state('two').answered, false);
+time = 30000;
+assert.strictEqual(game.state().phase, 'answer');
+assert.deepStrictEqual(game.state().question.correct, [0, 2]);
+assert.strictEqual(players[0].score, 1);
+assert(game.submit('two', 0, [0]));
+time = 40000;
+assert.strictEqual(game.state().phase, 'video');
+assert.strictEqual(game.state().question.video, '/media/a.mp4');
+assert.strictEqual(game.videoDone(1), false);
+assert.strictEqual(game.videoDone(0), true);
+assert.strictEqual(game.state().phase, 'question');
+assert.strictEqual(game.state().questionIndex, 1);
+assert.strictEqual(game.submit('two', 1, [1]), null);
+time = 70000;
+assert.strictEqual(game.state().phase, 'answer');
+assert.strictEqual(players[1].score, 0);
+time = 80000;
+assert.strictEqual(game.state().phase, 'finished');
+game.reset(); assert.strictEqual(game.state().phase, 'lobby');
+var stalled = require('../server/game')(quiz, { questionMs: 10, answerMs: 10, videoMaxMs: 30 }, function () { return time; });
+stalled.start([]); time += 20; assert.strictEqual(stalled.state().phase, 'video'); time += 30; assert.strictEqual(stalled.state().questionIndex, 1);
+console.log('OK: таймер, ответы, подсчёт, порядок видео, пропуск и завершение');

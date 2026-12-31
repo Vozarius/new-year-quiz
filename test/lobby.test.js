@@ -13,7 +13,10 @@ async function test() {
   for (var i = 0; i < 16; i++) { response = await api('/api/join', {}); assert.strictEqual(response.status, 200); players.push(response.data); }
   assert.strictEqual((await api('/api/join', {})).status, 409);
   for (i = 0; i < 15; i++) { response = await api('/api/ready', { id: players[i].id, ready: true }); assert.strictEqual(response.data.state.phase, 'lobby'); }
-  response = await api('/api/ready', { id: players[15].id, ready: true }); assert.strictEqual(response.data.state.phase, 'started');
+  response = await api('/api/ready', { id: players[15].id, ready: true }); assert.strictEqual(response.data.state.phase, 'question');
+  assert.strictEqual(response.data.state.question.correct, undefined);
+  response = await api('/api/answer', { id: players[0].id, questionIndex: 0, answers: [0] }); assert.strictEqual(response.status, 200); assert.strictEqual(response.data.state.answered, true);
+  assert.strictEqual((await api('/api/answer', { id: players[0].id, questionIndex: 0, answers: [0] })).status, 400);
   response = await api('/api/pulse', { id: players[0].id }); assert.strictEqual(response.data.state.players.length, 16);
   response = await api('/api/join', { id: players[0].id }); assert.strictEqual(response.data.id, players[0].id);
   assert.strictEqual((await api('/api/ready', { id: 'invalid', ready: true })).status, 404);

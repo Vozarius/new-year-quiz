@@ -12,5 +12,11 @@
     <div class="players-column"><h3 id="count">Игроки: 0 / 16</h3><p id="lobby-message">Подключитесь и нажмите «Готов».</p><div id="players" class="players"></div></div></div>
     <button id="back" type="button">Назад</button>
   </div>
+  <div id="game" class="game" style="display:none">
+    <div class="game-top"><span id="game-progress" class="eyebrow"></span><span id="game-timer" class="game-timer"></span></div>
+    <div id="game-body"><img id="game-image" alt="Иллюстрация к вопросу" style="display:none"><h2 id="game-question"></h2><div id="game-options" class="game-options"></div><p id="game-info"></p></div>
+    <div id="game-video-wrap" style="display:none"><video id="game-video" playsinline controls></video><p id="game-video-info">Видео после ответа · Enter — пропустить</p></div>
+    <button id="game-back" type="button">Назад</button>
+  </div>
   <div class="footer">СТРЕЛКИ — ВЫБОР &nbsp;&nbsp; · &nbsp;&nbsp; ENTER — ПОДТВЕРДИТЬ &nbsp;&nbsp; · &nbsp;&nbsp; BACK — НАЗАД</div>
 </main><script src="app.js"></script></body></html>
