@@ -6,13 +6,14 @@ var crypto = require('crypto');
 var qr = require('./qr');
 var port = Number(process.env.PORT || 3000);
 var players = [];
-var quizPath = process.env.QUIZ_FILE || path.join(__dirname, '..', 'examples', 'new-year-50.json');
+var quizPath = process.env.QUIZ_FILE || path.join(__dirname, '..', 'examples', 'new-year-2027.json');
 var quiz = JSON.parse(fs.readFileSync(quizPath, 'utf8').replace(/^\uFEFF/, ''));
 var quizErrors = require('../editor/format').validate(quiz);
 if (quizErrors.length) { throw new Error('Ошибка файла викторины: ' + quizErrors.join('; ')); }
 function seconds(name, fallback) { var n = Number(process.env[name]); return isFinite(n) && n > 0 ? n * 1000 : fallback * 1000; }
 var game = require('./game')(quiz, { questionMs: seconds('QUESTION_SECONDS', 30), answerMs: seconds('ANSWER_SECONDS', 5), videoMaxMs: seconds('VIDEO_MAX_SECONDS', 120) });
 var files = {
+  '/examples/new-year-2027.json': ['examples/new-year-2027.json', 'application/json; charset=utf-8'],
   '/media/RussoOne-Regular.ttf': ['media/RussoOne-Regular.ttf', 'font/ttf'],
   '/examples/new-year-50.json': ['examples/new-year-50.json', 'application/json; charset=utf-8'],
   '/media/Lobster-Regular.ttf': ['media/Lobster-Regular.ttf', 'font/ttf'],
@@ -57,9 +58,9 @@ http.createServer(function (req, res) {
       res.end(data);
     }); return;
   }
-  if (req.method === 'GET' && /^\/media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(png|jpe?g|webp|gif|mp4|webm)$/i.test(pathname) && pathname.indexOf('..') === -1) {
+  if (req.method === 'GET' && /^\/media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(png|jpe?g|webp|gif|mp4|mp3|webm)$/i.test(pathname) && pathname.indexOf('..') === -1) {
     var file = path.join(__dirname, '..', pathname), ext = path.extname(pathname).toLowerCase();
-    var types = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' };
+    var types = { '.mp3': 'audio/mpeg', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' };
     fs.stat(file, function (err, info) {
       if (err || !info.isFile()) { send(res, 404, { error: 'Медиафайл не найден' }); return; }
       var start = 0, end = info.size - 1, code = 200, range = req.headers.range, match, headers = { 'Content-Type': types[ext], 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' };

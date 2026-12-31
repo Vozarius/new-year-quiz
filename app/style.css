@@ -167,3 +167,5 @@ body, button, input { font-family: Russo, Arial, sans-serif; font-weight: normal
 .game-info { font-size: 1.6vw; }
 #game-image { height: 26vh; }
 @media (max-aspect-ratio: 1/1) { .game-option, .game-info { font-size: 4vw; } }
+
+#sound { margin: 3vh 0 0; }

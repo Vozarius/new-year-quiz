@@ -9,14 +9,19 @@ async function test() {
     var page = await fetch(base + url); assert.strictEqual(page.status, 200, url); assert.strictEqual(page.headers.get('cache-control'), 'no-store');
   }
   var media = await fetch(base + '/media/holiday.png', { headers: { Range: 'bytes=0-9' } }); assert.strictEqual(media.status, 206); assert.strictEqual((await media.arrayBuffer()).byteLength, 10);
-  var family = await (await fetch(base + '/examples/new-year-50.json')).json();
-  assert.strictEqual(family.questions.length, 50);
+  var family = await (await fetch(base + '/examples/new-year-2027.json')).json();
+  assert.strictEqual(family.questions.length, 70);
   assert.deepStrictEqual(require('../editor/format').validate(family), []);
   for (var question of family.questions) {
     var image = await fetch(base + question.image);
     assert.strictEqual(image.status, 200, question.image);
     assert(/^image\//.test(image.headers.get('content-type')));
     assert((await image.arrayBuffer()).byteLength > 0);
+  }
+  for (var clip of ['music', 'bell', 'reveal', 'win']) {
+    var audio = await fetch(base + '/media/' + clip + '.mp3', { headers: { Range: 'bytes=0-31' } });
+    assert.strictEqual(audio.status, 206);
+    assert.strictEqual(audio.headers.get('content-type'), 'audio/mpeg');
   }
   var players = [], response;
   for (var i = 0; i < 16; i++) { response = await api('/api/join', {}); assert.strictEqual(response.status, 200); players.push(response.data); }

@@ -3,8 +3,43 @@
   var address = document.getElementById('address'), start = document.getElementById('start'), exit = document.getElementById('exit'), back = document.getElementById('back'), gameBack = document.getElementById('game-back');
   var home = document.getElementById('home'), lobby = document.getElementById('lobby'), game = document.getElementById('game'), status = document.getElementById('status');
   var screen = document.getElementById('screen');
-  var items = [address, start, exit], selected = 1, request = null, poll = null, server = '', inLobby = false, inGame = false, storageKey = 'new-year-quiz-server';
+  var sound = document.getElementById('sound');
+  var items = [address, start, exit, sound], selected = 1, request = null, poll = null, server = '', inLobby = false, inGame = false, storageKey = 'new-year-quiz-server';
   var lastView = '', videoIndex = -1, video = document.getElementById('game-video');
+  var music = new Audio(), effect = new Audio(), mode = 0;
+  music.loop = true;
+  music.preload = 'none';
+  music.src = '/media/music.mp3';
+  try { mode = Number(localStorage.getItem('quiz-sound')) || 0; } catch (ignore) {}
+  function soundLabel() {
+    sound.textContent = ['Музыка и эффекты', 'Только эффекты', 'Без звука'][mode];
+  }
+  function playClip(audio) {
+    try {
+      var pending = audio.play();
+      if (pending && pending.catch) { pending.catch(function () {}); }
+    } catch (ignore) {}
+  }
+  function soundtrack(phase) {
+    effect.pause();
+    if (phase === 'video' || phase === 'home' || phase === 'finished' || mode !== 0) { music.pause(); }
+    else {
+      music.volume = phase === 'lobby' ? 0.6 : 0.32;
+      if (music.paused) { playClip(music); }
+    }
+    var cue = { question: 'bell', answer: 'reveal', finished: 'win' }[phase];
+    if (cue && mode !== 2) {
+      effect.src = '/media/' + cue + '.mp3';
+      effect.volume = 0.68;
+      playClip(effect);
+    }
+  }
+  soundLabel();
+  sound.onclick = function () {
+    mode = (mode + 1) % 3;
+    try { localStorage.setItem('quiz-sound', String(mode)); } catch (ignore) {}
+    soundLabel();
+  };
   var qr = document.getElementById('qr'), qrError = document.getElementById('qr-error');
   var snow = document.getElementById('snow');
   for (var n = 0; n < 36; n++) {
@@ -44,7 +79,7 @@
     }
     while (list.children.length > data.players.length) { list.removeChild(list.lastChild); }
     document.getElementById('count').textContent = 'Игроки ' + data.players.length + ' / ' + data.maxPlayers + (data.players.length ? '     Готовы ' + ready : '');
-    if (lastView !== 'lobby') { stopVideo(); back.focus(); lastView = 'lobby'; }
+    if (lastView !== 'lobby') { stopVideo(); soundtrack('lobby'); back.focus(); lastView = 'lobby'; }
   }
   function renderGame(data) {
     var key = data.phase + ':' + data.questionIndex, q = data.question, image = document.getElementById('game-image'), body = document.getElementById('game-body'), wrap = document.getElementById('game-video-wrap');
@@ -53,6 +88,7 @@
     document.getElementById('game-timer').textContent = data.phase === 'question' || data.phase === 'answer' ? Math.ceil(data.remainingMs / 1000) + ' сек.' : '';
     if (data.phase === 'question' || data.phase === 'answer') { document.getElementById('game-info').textContent = data.phase === 'question' ? 'Ответили: ' + data.answerCount + ' из ' + data.players.length : 'Правильный ответ'; }
     if (key === lastView) { return; }
+    soundtrack(data.phase);
     lastView = key; game.className = 'game ' + data.phase; body.scrollTop = 0; gameBack.focus();
     if (data.phase !== 'video') { stopVideo(); }
     if (data.phase === 'video' && q) {
@@ -87,11 +123,12 @@
     var url = address.value.replace(/^\s+|\s+$/g, '').replace(/\/+$/, '');
     if (!/^https?:\/\/[^\s\/?#]+$/i.test(url) || url.length > 101) { show('Укажите адрес вида http://192.168.1.110:3000', 'error'); select(0); return; }
     address.value = url; try { localStorage.setItem(storageKey, url); } catch (ignore) {} cancelRequest(); show('Подключение к серверу…');
-    get(url + '/api/hello', function (ok, data) { if (!ok || !data || !data.ok || data.service !== 'new-year-quiz') { show('Не удалось подключиться. Проверьте адрес и сервер.', 'error'); return; }
+    soundtrack('lobby');
+    get(url + '/api/hello', function (ok, data) { if (!ok || !data || !data.ok || data.service !== 'new-year-quiz') { soundtrack('home'); show('Не удалось подключиться. Проверьте адрес и сервер.', 'error'); return; }
       server = url; inLobby = true; screen.className = 'screen lobby-view'; home.style.display = 'none'; lobby.style.display = 'block'; document.getElementById('play-url').textContent = url + '/play'; qr.style.display = 'block'; qrError.style.display = 'none'; qr.src = url + '/api/qr?url=' + encodeURIComponent(url + '/play'); back.focus(); update(); poll = setInterval(update, 1000);
     });
   }
-  function goBack() { if (inLobby) { inLobby = false; inGame = false; lastView = ''; screen.className = 'screen'; stopVideo(); clearInterval(poll); cancelRequest(); lobby.style.display = 'none'; game.style.display = 'none'; home.style.display = 'block'; show(''); select(1); return; } cancelRequest(); try { if (window.tizen && tizen.application) { tizen.application.getCurrentApplication().exit(); return; } } catch (ignore) {} if (window.history.length > 1) { window.history.back(); } else { show('Для выхода нажмите Back на пульте.'); } }
+  function goBack() { soundtrack('home'); if (inLobby) { inLobby = false; inGame = false; lastView = ''; screen.className = 'screen'; stopVideo(); clearInterval(poll); cancelRequest(); lobby.style.display = 'none'; game.style.display = 'none'; home.style.display = 'block'; show(''); select(1); return; } cancelRequest(); try { if (window.tizen && tizen.application) { tizen.application.getCurrentApplication().exit(); return; } } catch (ignore) {} if (window.history.length > 1) { window.history.back(); } else { show('Для выхода нажмите Back на пульте.'); } }
   address.value = 'http://192.168.1.110:3000'; try { address.value = localStorage.getItem(storageKey) || address.value; } catch (ignore) {}
   qr.onerror = function () { qr.style.display = 'none'; qrError.style.display = 'block'; };
   start.onclick = connect; exit.onclick = goBack; back.onclick = goBack; gameBack.onclick = goBack;
