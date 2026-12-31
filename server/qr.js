@@ -47,5 +47,5 @@ module.exports = function qrSvg(text) {
   set(8, size - 8, true);
   var shapes = [];
   for (var row = 0; row < size; row++) { for (var col = 0; col < size; col++) { if (grid[row][col]) { shapes.push('M' + (col + 4) + ' ' + (row + 4) + 'h1v1h-1z'); } } }
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 45 45" shape-rendering="crispEdges"><path fill="white" d="M0 0h45v45H0z"/><path fill="black" d="' + shapes.join('') + '"/></svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="450" height="450" viewBox="0 0 45 45" shape-rendering="crispEdges"><path fill="white" d="M0 0h45v45H0z"/><path fill="black" d="' + shapes.join('') + '"/></svg>';
 };

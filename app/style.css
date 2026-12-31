@@ -1,24 +1,156 @@
 * { box-sizing: border-box; }
-html, body { width: 100%; height: 100%; margin: 0; }
-body { background: #101a2d; color: #f7f4e9; font-family: Arial, sans-serif; }
-.screen { min-height: 100%; padding: 5vh 8vw; background: radial-gradient(ellipse at 75% 25%, #2a4b51 0%, #101a2d 62%); position: relative; }
-.content { max-width: 950px; padding-bottom: 70px; }
-.eyebrow { color: #eac988; letter-spacing: 0.22em; font-size: 18px; font-weight: bold; margin: 0 0 3vh; }
-h1 { font-size: 76px; line-height: 1.04; margin: 0 0 2vh; }
-.intro { color: #d3ddd9; font-size: 27px; margin: 0 0 4vh; }
-label { display: block; font-size: 22px; font-weight: bold; margin-bottom: 12px; }
-input { display: block; width: 100%; max-width: 740px; height: 66px; padding: 0 20px; border: 3px solid #6f8588; border-radius: 8px; background: #1c3040; color: #fff; font: 24px Arial, sans-serif; outline: none; }
-input::-webkit-input-placeholder { color: #a7b5b7; }
-.hint { color: #b6c4c4; font-size: 18px; margin: 12px 0 3vh; }
-.buttons { margin-bottom: 3vh; }
-button { min-width: 220px; height: 68px; margin-right: 18px; border: 3px solid transparent; border-radius: 8px; background: #e8c680; color: #18262e; font: bold 24px Arial, sans-serif; outline: none; }
-#exit { color: #f4f3e9; background: #344a53; }
-input:focus, button:focus, .selected { border-color: #fff; box-shadow: 0 0 0 4px #d6ad61; }
-.status { display: inline-block; max-width: 100%; padding: 14px 18px; border-left: 4px solid #9faeae; background: #203543; color: #d9e3df; font-size: 21px; }
-.status.success { border-color: #80d5a5; color: #b8efd0; }
-.status.error { border-color: #fa9d8e; color: #ffd0c7; }
-.footer { position: absolute; bottom: 4vh; left: 8vw; color: #aabbb9; font-size: 16px; letter-spacing: 0.05em; }
-@media (max-width: 1000px), (max-height: 700px) { h1 { font-size: 48px; } .intro { font-size: 21px; } .screen { padding-top: 4vh; } input, button { height: 54px; font-size: 19px; } .footer { position: static; font-size: 12px; } .content { padding-bottom: 20px; } }
-.lobby { padding-bottom: 65px; } .lobby h2 { font-size: 58px; margin: 0 0 3vh; } .lobby-body { display: table; width: 100%; margin-bottom: 3vh; } .qr-column, .players-column { display: table-cell; vertical-align: top; } .qr-column { width: 35%; text-align: center; padding-right: 5%; } .qr-column img { display: block; width: 100%; max-width: 310px; background: white; margin: 0 auto; } .qr-column p { font-size: 22px; } .play-url { word-break: break-all; color: #eac988; } .players-column h3 { font-size: 30px; margin: 0 0 15px; } .players-column p { font-size: 22px; color: #c9d6d3; } .players { max-height: 43vh; overflow-y: auto; } .player { display: inline-block; width: 23%; margin: 0 1% 10px 0; padding: 10px; background: #203b47; font-size: 20px; } .player span { display: block; color: #acc3bd; font-size: 15px; margin-top: 5px; } .player.ready span { color: #93dfad; } #back { background: #344a53; color: white; }
-@media (max-width: 1000px), (max-height: 700px) { .lobby h2 { font-size: 38px; } .qr-column img { max-width: 200px; } .qr-column p, .players-column p, .player { font-size: 16px; } .players-column h3 { font-size: 23px; } }
-.game { padding-bottom: 70px; } .game-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; } .game-timer { font-size: 30px; color: #eac988; font-weight: bold; } #game-image { display: block; max-width: 100%; height: 23vh; max-height: 260px; margin: 0 auto 2vh; object-fit: contain; } #game-question { font-size: 42px; line-height: 1.15; margin: 0 0 2vh; } .game-options { display: block; } .game-option { display: inline-block; vertical-align: top; width: 47%; margin: 0 2% 12px 0; padding: 14px; background: #29404b; border: 2px solid #536d70; border-radius: 6px; font-size: 24px; } .game-option.correct { border-color: #9de3ae; background: #285843; color: #ceffdd; } #game-info { color: #d3ddd9; font-size: 22px; } #game-video { display: block; max-height: 65vh; max-width: 100%; margin: 0 auto; } #game-video-info { text-align: center; color: #d3ddd9; } #game-back { color: white; background: #344a53; height: 55px; } @media (max-width: 1000px), (max-height: 700px) { #game-question { font-size: 28px; } .game-option { font-size: 17px; padding: 8px; margin-bottom: 6px; } #game-info { font-size: 16px; } #game-image { height: 18vh; } }
+body { margin: 0; background: #0c1742; color: #fffaf0; font-family: Arial, sans-serif; }
+.screen {
+  position: relative; min-height: 100vh; padding: 5vh 7vw 11vh; overflow: hidden;
+  background: linear-gradient(90deg, rgba(6,16,57,.9), rgba(11,28,76,.57) 41%, transparent 76%),
+              url('/media/winter.png') center center / cover;
+}
+.content, .lobby, .game, .footer { position: relative; text-shadow: 0 2px 6px #091539; }
+.content { padding-top: 5vh; width: 44vw; text-align: center; }
+h1, h2, h3, p { margin: 0; }
+h1, .lobby h2, .finished h2 {
+  font: normal 7.1vw/1.04 Lobster, Georgia, serif;
+  text-shadow: 0 .04em #98302e, 0 .085em #561532, 0 .12em .18em #090f36;
+}
+h1 em, .lobby h2 { font-style: normal; color: #ffda7c; }
+.connection { margin: 7vh auto 4vh; }
+label { margin-bottom: 12px; display: block; font-size: 1.15vw; color: #ffe4a5; }
+input { width: 75%; text-align: center; padding: .5em; border: 0; border-bottom: 2px solid #aebfe5; background: rgba(5,16,61,.38); font-size: 1.55vw; color: white; }
+button {
+  background: linear-gradient(#f44249,#be1037); color: white; cursor: pointer;
+  font: bold 1.65vw Arial,sans-serif; padding: .75em 1.65em; border-radius: 2em;
+  border: .14em solid #ffe4a4; box-shadow: 0 .21em #720a2d, 0 .4em .8em rgba(0,0,0,.32);
+  text-shadow: 0 2px 3px #65112f; transition: transform .18s;
+}
+button:hover, button:focus { transform: scale(1.055); }
+button:focus, input:focus { outline: 3px solid white; outline-offset: 5px; }
+button:active { transform: translateY(3px); }
+.button-quiet { margin-left: 1.5vw; background: #162a62; border-color: #bccff9; box-shadow: 0 .2em #081139; text-shadow: none; }
+.button-small { font-size: 1.25vw; margin: 0; }
+.status { margin-top: 3vh; font-size: 1.35vw; }
+.status.error, #lobby-message { color: #ffe5ba; font-weight: bold; }
+.footer { position: absolute; bottom: 3.5vh; left: 7vw; font-size: 1vw; color: #ffe295; }
+.footer span { margin-right: 1.8vw; }
+.footer b { color: white; font-weight: normal; }
+
+/* Зимняя открытка */
+.lobby-view {
+  background-image: linear-gradient(180deg,rgba(8,21,66,.28), rgba(6,16,60,.12) 65%, transparent),
+    radial-gradient(ellipse at 60% 38%, rgba(7,22,75,.94),rgba(8,25,78,.72) 30%,transparent 65%), url('/media/winter.png');
+  background-size: cover; background-position: center;
+}
+.lobby-body { height: 89vh; display: flex; align-items: center; justify-content: center; }
+.qr-column { width: 38%; text-align: center; padding-top: 8vh; }
+.qr-frame {
+  position: relative; width: 43vh; height: 43vh; max-width: 29vw; max-height: 29vw; margin: auto;
+  border: .55vh solid #ffde8a; border-radius: 2.4vh; background: white; color: #132352;
+  box-shadow: 0 0 0 .9vh #b70e31, 0 1.5vh 0 .8vh #790927, 0 2vh 4vh 1vh rgba(7,11,45,.6);
+}
+#qr { display: block; width: 100%; height: 100%; border-radius: 2vh; }
+#qr-error { padding: 22% 8%; font-size: 1.8vw; text-shadow: none; }
+.bow { position: absolute; left: 50%; top: -1.6vh; font-size: 1.9vh; z-index: 1; }
+.bow:before, .bow:after, .bow i {
+  content: ''; position: absolute; border: .13em solid #ffce63;
+  background: linear-gradient(165deg,#ff5950,#cc1229 54%,#810620 58%,#ef2332);
+  width: 5em; height: 2.8em; top: -3em; border-radius: 60% 90% 20% 45%;
+  left: -5em; transform: rotate(12deg); box-shadow: 0 .2em .3em #861124;
+}
+.bow:after { left: -.2em; transform: scaleX(-1) rotate(12deg); }
+.bow i { z-index: 1; width: 2.2em; height: 2em; left: -1.1em; top: -1.4em; transform: none; border-radius: 35%; }
+.play-url { display: inline-block; margin-top: 4.5vh; background: #101f52; padding: .45em .9em; border-radius: .6em; font-size: 1.35vw; word-wrap: break-word; max-width: 100%; }
+.players-column { width: 56%; padding-left: 4%; }
+.lobby h2 { font-size: 6vw; }
+.qr-title { font-size: 2.12vw; line-height: 1.32; margin: 4vh 0; font-weight: bold; }
+#count { font-size: 1.55vw; color: #ffdc88; white-space: pre; }
+#lobby-message { font-size: 1.45vw; }
+#back { position: absolute; bottom: 0; right: 0; }
+.lobby-view .footer, .game-view .footer { display: none; }
+.players { display: flex; flex-wrap: wrap; }
+.player { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; width: 24%; margin: 1.6vh 1% 0 0; font-size: 1.04vw; font-weight: bold; line-height: 5vh; background: rgba(10,25,80,.92); border-radius: 3vh; animation: pop .48s both; }
+.player:before {
+  content: ''; display: inline-block; vertical-align: middle; margin: -.25em .5em 0 .4em;
+  width: 1.5em; height: 1.5em; border-radius: 50%; border: 1px solid #ffdd95;
+  background: radial-gradient(circle at 32% 26%,white,#ff5052 17%,#cb0b36 50%,#610421 80%,#fe7869);
+}
+.ready { color: #ffdf86; }
+.ready:before { background: radial-gradient(circle at 32% 26%,white,#fff49a 17%,#ffb923 50%,#9f4308 80%,#ffda67); }
+
+/* Раунд */
+.game-view { background-image: linear-gradient(rgba(7,19,64,.85),rgba(9,22,71,.91)), url('/media/winter.png'); }
+.game-top { display: flex; align-items: center; justify-content: space-between; height: 6vh; margin-bottom: 2vh; color: #ffdb82; font-weight: bold; }
+.eyebrow { font-size: 1.45vw; letter-spacing: .08em; }
+.game-timer { font-size: 2.5vw; }
+.game-body { max-height: 73vh; overflow-y: auto; text-align: center; }
+#game-image { display: block; width: auto; max-width: 100%; height: 23vh; margin: 0 auto 2vh; border-radius: 1.4vh; object-fit: contain; }
+#game-question { font-size: 2.45vw; line-height: 1.14; }
+.game-info { margin: 1.3vh 0 2vh; color: #ffdc88; font-size: 1.45vw; }
+.game-options { display: flex; flex-wrap: wrap; }
+.game-option { width: 48%; margin: 0 1% 1.5vh; padding: 1.6vh 1.5vw; text-align: left; border: 2px solid #768fd1; border-radius: 1.6vh; background: #203979; font-size: 1.6vw; line-height: 1.25; word-wrap: break-word; }
+.game-option.correct { border-color: #fff2bd; background: #ffda78; text-shadow: none; color: #171d50; font-weight: bold; animation: pop .46s both; }
+.correct:before { content: '✓ '; }
+#game-back { position: absolute; right: 0; top: 83vh; }
+.game-video-wrap { text-align: center; }
+#game-video { display: block; width: 100%; height: 66vh; margin: 0 auto; background: #080e32; object-fit: contain; }
+#game-video-info { margin: 1vh 0; font-size: 1.4vw; }
+.finished #game-question { font-size: 4vw; margin-bottom: 3vh; color: #ffdb82; }
+.finished .game-option { padding: .8vh 1vw; font-size: 1.35vw; justify-content: space-between; display: flex; }
+
+/* Снег остаётся за текстом и кодом. */
+#snow { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
+#snow i { position: absolute; width: .43vw; height: .43vw; border-radius: 50%; background: white; box-shadow: 0 0 .5vw white; animation: fall 12s linear infinite; }
+#snow i:nth-child(odd) { width: .23vw; height: .23vw; }
+.game-view #snow { display: none; }
+.answer-view #snow, .finished-view #snow { display: block; }
+.game-view #snow i {
+  background: #ffce53; border-radius: 0; width: .55vw; height: 1.2vw; box-shadow: none;
+  animation: confetti 1.9s ease-in both !important;
+}
+.game-view #snow i:nth-child(3n) { background: #ff4764; animation-delay: .18s !important; }
+.game-view #snow i:nth-child(3n+1) { background: #95efff; animation-delay: .35s !important; }
+@keyframes confetti {
+  from { transform: translate(-3vw,-3vh) rotate(0); }
+  to { transform: translate(3vw,100vh) rotate(510deg); opacity: 0; }
+}
+.content, .lobby, .question .game-body, .game-video-wrap, .finished .game-body { animation: arrive .48s ease-out both; }
+.question .game-option, .finished .game-option { animation: arrive .32s ease-out both; }
+.question .game-option:nth-child(even) { animation-delay: .08s; }
+@keyframes arrive { from { opacity: 0; transform: translateY(3vh); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { opacity: 0; transform: scale(.85); } 65% { transform: scale(1.035); } 100% { opacity: 1; transform: none; } }
+@keyframes fall { 0% { transform: translate(0,-2vh); opacity: 0; } 15%,75% { opacity: .8; } 50% { transform: translate(3vw,50vh); } 100% { transform: translate(-2vw,102vh); opacity: 0; } }
+@media (max-aspect-ratio: 1/1) {
+  .screen { padding: 5vh 5vw; }
+  .content, .qr-column, .players-column { width: 100%; padding: 0; }
+  h1 { font-size: 13vw; }
+  label, input, button, .button-small, .play-url, #count, .game-option, .game-info, .eyebrow, .status, #qr-error { font-size: 4vw; }
+  .lobby-body { height: auto; display: block; padding: 7vh 0; text-align: center; }
+  .qr-frame { max-width: 65vw; max-height: 65vw; }
+  .lobby h2 { font-size: 10vw; margin-top: 3vh; }
+  .qr-title, #game-question, .game-timer { font-size: 5vw; }
+  .player { width: 49%; font-size: 3.6vw; }
+  .game-option { width: 100%; }
+  .footer { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } #snow, .game-view #snow { display: none; } }
+@font-face {
+  font-family: Lobster;
+  src: url('/media/Lobster-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+.winner { color: #32204a; background: linear-gradient(110deg, #ffe09a, #fff4bf, #ffcc64); border-color: #fff2c4; font-weight: bold; text-shadow: none; }
+.finished-view { background-image: radial-gradient(ellipse at center, #10194e 5%, rgba(12,21,70,.85) 58%, rgba(12,21,70,.25)), url('/media/winter.png'); }
+.finished .game-options { max-width: 76vw; margin: auto; }
+.finished .short-list { max-width: 52vw; }
+.finished .short-list .game-option { width: 100%; font-size: 1.85vw; padding: 1vh 2vw; }
+.finished .short-list .winner { font-size: 2.3vw; padding: 1.4vh 2vw; }
+.finished .game-option b { padding-left: 1em; }
+.finished #game-question { word-wrap: break-word; }
+.content h1:before, .lobby h2:after {
+  content: '✦'; position: absolute; font: normal 3vw Georgia, serif; color: #fff5cd;
+  text-shadow: 0 0 .45em #ffb13e, 0 0 .9em #fff7c0;
+  animation: twinkle 2.8s ease-in-out infinite;
+}
+.content h1:before { left: 0; top: 4vh; }
+.lobby h2:after { margin-left: 1vw; }
+@keyframes twinkle { 0%, 100% { opacity: .48; transform: scale(.68); } 50% { opacity: 1; transform: scale(1.12) rotate(24deg); } }
+@media (prefers-reduced-motion: reduce) { .content h1:before, .lobby h2:after { animation: none; } }

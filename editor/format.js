@@ -1,7 +1,7 @@
 (function (root) {
   'use strict';
   function validate(quiz) {
-    var errors = [], i, j, q, seen, n;
+    var errors = [], i, j, q, n;
     function extra(obj, allowed, label) {
       var key;
       for (key in obj) { if (Object.prototype.hasOwnProperty.call(obj, key) && allowed.indexOf(key) === -1) { errors.push(label + ': неизвестное поле «' + key + '».'); } }
@@ -26,13 +26,8 @@
       if (!Array.isArray(q.options)) { errors.push(n + ': поле options должно быть массивом.'); continue; }
       if (q.options.length < 2) { errors.push(n + ': нужно как минимум два варианта.'); }
       for (j = 0; j < q.options.length; j++) { if (!text(q.options[j])) { errors.push(n + ', вариант ' + (j + 1) + ': введите текст.'); } }
-      if (!Array.isArray(q.correct) || !q.correct.length) { errors.push(n + ': выберите хотя бы один правильный ответ.'); continue; }
-      seen = {};
-      for (j = 0; j < q.correct.length; j++) {
-        if (typeof q.correct[j] !== 'number' || q.correct[j] % 1 !== 0 || q.correct[j] < 0 || q.correct[j] >= q.options.length) { errors.push(n + ': правильный ответ должен быть индексом существующего варианта.'); }
-        else if (seen[q.correct[j]]) { errors.push(n + ': индекс правильного ответа повторяется.'); }
-        else { seen[q.correct[j]] = true; }
-      }
+      if (!Array.isArray(q.correct) || q.correct.length !== 1) { errors.push(n + ': выберите ровно один правильный ответ.'); continue; }
+      if (typeof q.correct[0] !== 'number' || q.correct[0] % 1 !== 0 || q.correct[0] < 0 || q.correct[0] >= q.options.length) { errors.push(n + ': правильный ответ должен быть индексом существующего варианта.'); }
     }
     return errors;
   }

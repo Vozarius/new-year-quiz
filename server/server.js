@@ -13,6 +13,7 @@ if (quizErrors.length) { throw new Error('Ошибка файла виктори
 function seconds(name, fallback) { var n = Number(process.env[name]); return isFinite(n) && n > 0 ? n * 1000 : fallback * 1000; }
 var game = require('./game')(quiz, { questionMs: seconds('QUESTION_SECONDS', 30), answerMs: seconds('ANSWER_SECONDS', 10), videoMaxMs: seconds('VIDEO_MAX_SECONDS', 120) });
 var files = {
+  '/media/Lobster-Regular.ttf': ['media/Lobster-Regular.ttf', 'font/ttf'],
   '/': ['app/index.html', 'text/html; charset=utf-8'],
   '/index.html': ['app/index.html', 'text/html; charset=utf-8'],
   '/style.css': ['app/style.css', 'text/css; charset=utf-8'],
@@ -36,7 +37,10 @@ function clean() {
   var now = Date.now(), previous = players.length;
   players = players.filter(function (p) { return now - p.seen < 45000; });
   if (previous && !players.length) { game.reset(); }
-  else if (game.state().phase === 'lobby' && players.length && players.length < previous && players.every(function (p) { return p.ready; })) { game.start(players); }
+  else if (players.length < previous) {
+    game.syncPlayers(players);
+    if (game.state().phase === 'lobby' && players.every(function (p) { return p.ready; })) { game.start(players); }
+  }
 }
 function state(id) { clean(); var current = game.state(id); current.players = players.map(function (p) { return { name: p.name, ready: p.ready, score: p.score || 0 }; }); current.maxPlayers = 16; return current; }
 function send(res, status, data) { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(data)); }
@@ -76,7 +80,7 @@ http.createServer(function (req, res) {
         if (player) { player.seen = Date.now(); send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state(player.id) }); return; }
         if (game.state().phase !== 'lobby') { send(res, 409, { error: 'Игра уже началась.' }); return; }
         if (players.length >= 16) { send(res, 409, { error: 'Все 16 мест заняты.' }); return; }
-        var used = {}; players.forEach(function (p) { used[p.name] = true; }); var number = 1; while (used['Игрок ' + number]) { number++; }
+        var used = Object.create(null); players.forEach(function (p) { used[p.name.toLowerCase()] = true; }); var number = 1; while (used['игрок ' + number]) { number++; }
         player = { id: crypto.randomBytes(16).toString('hex'), name: 'Игрок ' + number, ready: false, seen: Date.now() }; players.push(player);
         send(res, 200, { id: player.id, name: player.name, ready: player.ready, state: state(player.id) }); return;
       }
@@ -87,9 +91,25 @@ http.createServer(function (req, res) {
         if (pathname === '/api/leave') {
           players = players.filter(function (p) { return p !== player; });
           if (!players.length) { game.reset(); }
-          else if (game.state().phase === 'lobby' && players.every(function (p) { return p.ready; })) { game.start(players); }
+          else {
+            game.syncPlayers(players);
+            if (game.state().phase === 'lobby' && players.every(function (p) { return p.ready; })) { game.start(players); }
+          }
         }
-        if (pathname === '/api/ready' && game.state().phase === 'lobby') { player.ready = !!input.ready; if (players.length > 0 && players.every(function (p) { return p.ready; })) { game.start(players); } }
+        if (pathname === '/api/ready' && game.state().phase === 'lobby') {
+          if (input.ready && input.name !== undefined) {
+            var nickname = typeof input.name === 'string' ? input.name.trim().replace(/\s+/g, ' ') : '';
+            if (!nickname || nickname.length > 16 || /[\x00-\x1f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/.test(nickname)) {
+              send(res, 400, { error: 'Введите имя от 1 до 16 символов.' }); return;
+            }
+            if (players.some(function (p) { return p !== player && p.name.toLowerCase() === nickname.toLowerCase(); })) {
+              send(res, 409, { error: 'Имя уже занято. Выберите другое.' }); return;
+            }
+            player.name = nickname;
+          }
+          player.ready = !!input.ready;
+          if (players.every(function (p) { return p.ready; })) { game.start(players); }
+        }
         send(res, 200, { name: player.name, ready: player.ready, state: state(player.id) }); return;
       }
       if (pathname === '/api/answer') {

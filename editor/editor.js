@@ -23,8 +23,8 @@
     var q = quiz.questions[selected]; options.textContent = '';
     q.options.forEach(function (value, index) {
       var row = document.createElement('div'), check = document.createElement('input'), field = document.createElement('input'), remove = document.createElement('button');
-      row.className = 'option'; check.type = 'checkbox'; check.checked = q.correct.indexOf(index) !== -1; check.setAttribute('aria-label', 'Вариант ' + (index + 1) + ' правильный');
-      check.onchange = function () { var at = q.correct.indexOf(index); if (check.checked && at === -1) { q.correct.push(index); q.correct.sort(function (a, b) { return a - b; }); } else if (!check.checked && at !== -1) { q.correct.splice(at, 1); } changed(); };
+      row.className = 'option'; check.type = 'radio'; check.name = 'correct'; check.checked = q.correct.indexOf(index) !== -1; check.setAttribute('aria-label', 'Вариант ' + (index + 1) + ' правильный');
+      check.onchange = function () { q.correct = [index]; changed(); };
       field.type = 'text'; field.value = value; field.placeholder = 'Вариант ' + (index + 1); field.setAttribute('aria-label', 'Вариант ответа ' + (index + 1));
       field.oninput = function () { q.options[index] = field.value; changed(); };
       remove.type = 'button'; remove.className = 'remove-option'; remove.textContent = '×'; remove.title = 'Удалить вариант'; remove.setAttribute('aria-label', 'Удалить вариант ' + (index + 1));

@@ -12,10 +12,10 @@ function rejected(change, expected) { var copy = JSON.parse(JSON.stringify(quiz)
 rejected(function (q) { q.title = ' '; }, 'название');
 rejected(function (q) { q.version = 2; }, 'version');
 rejected(function (q) { q.questions[0].correct = [4]; }, 'индексом');
-rejected(function (q) { q.questions[0].correct = [0, 0]; }, 'повторяется');
+rejected(function (q) { q.questions[0].correct = [0, 1]; }, 'ровно один');
 rejected(function (q) { q.questions[0].correct = []; }, 'правильный ответ');
 rejected(function (q) { q.questions[0].options[0] = ''; }, 'введите текст');
 rejected(function (q) { q.questions[0].extra = 'значение'; }, 'неизвестное поле');
 rejected(function (q) { q.questions[0].image = 'javascript:alert(1)'; }, 'image');
 rejected(function (q) { q.questions[0].video = 5; }, 'video');
-console.log('OK: формат JSON, несколько ответов и ошибки валидации');
+console.log('OK: формат JSON, один ответ и ошибки валидации');

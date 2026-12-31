@@ -1,22 +1,67 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Новогодняя викторина</title><link rel="stylesheet" href="style.css"></head>
-<body><main class="screen">
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Новогодняя викторина</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="screen" class="screen">
+  <div id="snow" aria-hidden="true"></div>
   <div id="home" class="content">
-    <p class="eyebrow">ИГРАЕМ ВМЕСТЕ</p><h1>Новогодняя<br>викторина</h1><p class="intro">Подключитесь к игре на вашем компьютере.</p>
-    <label for="address">Адрес сервера</label><input id="address" type="text" placeholder="http://192.168.1.110:3000" autocomplete="off" spellcheck="false">
-    <p class="hint">Введите IP-адрес компьютера и порт сервера.</p><div class="buttons"><button id="start" type="button">Начать</button><button id="exit" type="button">Выйти</button></div><div id="status" class="status" role="status">Ожидание подключения</div>
+    <h1>Новогодняя<br><em>викторина</em></h1>
+    <div class="connection">
+      <label for="address">Адрес сервера</label>
+      <input id="address" type="text" placeholder="http://192.168.1.110:3000" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="buttons">
+      <button id="start" type="button">Начать игру</button>
+      <button id="exit" class="button-quiet" type="button">Выйти</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
   </div>
+
   <div id="lobby" class="lobby" style="display:none">
-    <p class="eyebrow">НОВОГОДНЯЯ ВИКТОРИНА</p><h2 id="lobby-title">Собираем игроков</h2>
-    <div class="lobby-body"><div class="qr-column"><img id="qr" alt="QR-код для подключения"><p>Наведите камеру телефона</p><p id="play-url" class="play-url"></p></div>
-    <div class="players-column"><h3 id="count">Игроки: 0 / 16</h3><p id="lobby-message">Подключитесь и нажмите «Готов».</p><div id="players" class="players"></div></div></div>
-    <button id="back" type="button">Назад</button>
+    <div class="lobby-body">
+      <div class="qr-column">
+        <div class="qr-frame">
+          <div class="bow" aria-hidden="true"><i></i></div>
+          <img id="qr" alt="QR-код" width="450" height="450">
+          <p id="qr-error" style="display:none">Код не загрузился. Введите адрес в браузере телефона.</p>
+        </div>
+        <p id="play-url" class="play-url"></p>
+      </div>
+      <div class="players-column">
+        <h2 id="lobby-title">Все в сборе?</h2>
+        <p class="qr-title">Наведите камеру телефона на код<br>и нажмите «Готов».</p>
+        <h3 id="count">Игроки 0 / 16</h3>
+        <div id="players" class="players"></div>
+        <p id="lobby-message" role="status"></p>
+      </div>
+    </div>
+    <button id="back" class="button-quiet button-small" type="button">Назад</button>
   </div>
+
   <div id="game" class="game" style="display:none">
-    <div class="game-top"><span id="game-progress" class="eyebrow"></span><span id="game-timer" class="game-timer"></span></div>
-    <div id="game-body"><img id="game-image" alt="Иллюстрация к вопросу" style="display:none"><h2 id="game-question"></h2><div id="game-options" class="game-options"></div><p id="game-info"></p></div>
-    <div id="game-video-wrap" style="display:none"><video id="game-video" playsinline controls></video><p id="game-video-info">Видео после ответа · Enter — пропустить</p></div>
-    <button id="game-back" type="button">Назад</button>
+    <div class="game-top">
+      <span id="game-progress" class="eyebrow"></span>
+      <span id="game-timer" class="game-timer" aria-label="Оставшееся время"></span>
+    </div>
+    <div id="game-body" class="game-body">
+      <img id="game-image" alt="Иллюстрация к вопросу" width="640" height="260" style="display:none">
+      <h2 id="game-question"></h2>
+      <p id="game-info" class="game-info"></p>
+      <div id="game-options" class="game-options"></div>
+    </div>
+    <div id="game-video-wrap" class="game-video-wrap" style="display:none">
+      <video id="game-video" playsinline controls width="960" height="540"></video>
+      <p id="game-video-info">Видео после ответа · Enter: пропустить</p>
+    </div>
+    <button id="game-back" class="button-quiet button-small" type="button">Назад</button>
   </div>
-  <div class="footer">СТРЕЛКИ — ВЫБОР &nbsp;&nbsp; · &nbsp;&nbsp; ENTER — ПОДТВЕРДИТЬ &nbsp;&nbsp; · &nbsp;&nbsp; BACK — НАЗАД</div>
-</main><script src="app.js"></script></body></html>
+  <div id="footer" class="footer"><span>СТРЕЛКИ <b>выбор</b></span><span>ENTER <b>подтвердить</b></span><span>BACK <b>назад</b></span></div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

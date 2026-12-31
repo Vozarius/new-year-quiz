@@ -2,7 +2,7 @@
 var assert = require('assert');
 var time = 0;
 var quiz = { title: 'Тест', questions: [
-  { text: 'Первый', options: ['A', 'B', 'C'], correct: [0, 2], image: '/media/a.png', video: '/media/a.mp4' },
+  { text: 'Первый', options: ['A', 'B', 'C'], correct: [2], image: '/media/a.png', video: '/media/a.mp4' },
   { text: 'Второй', options: ['Да', 'Нет'], correct: [0] }
 ] };
 var players = [{ id: 'one' }, { id: 'two' }];
@@ -12,13 +12,14 @@ assert.strictEqual(game.state('one').phase, 'question');
 assert.strictEqual(game.state('one').question.correct, undefined);
 assert.strictEqual(game.state('one').question.video, undefined);
 assert(game.submit('one', 0, [0, 0]));
-assert.strictEqual(game.submit('one', 0, [2, 0]), null);
+assert(game.submit('one', 0, [2, 0]));
+assert.strictEqual(game.submit('one', 0, [2]), null);
 assert(game.submit('one', 0, [1]));
 assert.strictEqual(game.state('one').answered, true);
 assert.strictEqual(game.state('two').answered, false);
 time = 30000;
 assert.strictEqual(game.state().phase, 'answer');
-assert.deepStrictEqual(game.state().question.correct, [0, 2]);
+assert.deepStrictEqual(game.state().question.correct, [2]);
 assert.strictEqual(players[0].score, 1);
 assert(game.submit('two', 0, [0]));
 time = 40000;
@@ -38,3 +39,13 @@ game.reset(); assert.strictEqual(game.state().phase, 'lobby');
 var stalled = require('../server/game')(quiz, { questionMs: 10, answerMs: 10, videoMaxMs: 30 }, function () { return time; });
 stalled.start([]); time += 20; assert.strictEqual(stalled.state().phase, 'video'); time += 30; assert.strictEqual(stalled.state().questionIndex, 1);
 console.log('OK: таймер, ответы, подсчёт, порядок видео, пропуск и завершение');
+var final = require('../server/game')({ title: 'Финал', questions: [quiz.questions[1]] }, { questionMs: 10, answerMs: 10 }, function () { return time; });
+final.start([{ id: 'a', name: 'Ира' }, { id: 'b', name: 'Лев' }, { id: 'c', name: 'Яна' }]);
+final.submit('b', 0, [0]);
+final.submit('c', 0, [0]);
+time += 20;
+var rows = final.state().results;
+assert.deepStrictEqual(rows.map(function (row) { return row.rank; }), [1, 1, 3]);
+assert.strictEqual(rows[2].name, 'Ира');
+final.syncPlayers([]);
+assert.deepStrictEqual(final.state().results, rows);

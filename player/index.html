@@ -1,1 +1,36 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Новогодняя викторина</title><link rel="stylesheet" href="/player.css"></head><body><main><p class="eyebrow">НОВОГОДНЯЯ ВИКТОРИНА</p><h1 id="name">Подключаемся…</h1><p id="message">Пожалуйста, подождите.</p><button id="ready" type="button" disabled>Готов</button><section id="round" hidden><p id="progress" class="hint"></p><h2 id="question"></h2><p id="timer" class="timer"></p><div id="answers"></div><button id="submit" type="button">Ответить</button><p id="round-message" role="status"></p></section><p id="lobby-hint" class="hint">Игра начнётся, когда все игроки будут готовы.</p></main><script src="/player.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Новогодняя викторина</title>
+  <link rel="stylesheet" href="/player.css">
+</head>
+<body>
+<main class="player-screen">
+  <header class="player-header">
+    <p class="eyebrow">НОВОГОДНЯЯ ВИКТОРИНА</p>
+    <h1 id="name">Подключаемся…</h1>
+    <p id="score" class="player-welcome">Праздничная игра для друзей</p>
+  </header>
+  <div class="player-content">
+    <p id="message" class="message" role="status">Пожалуйста, подождите.</p>
+    <div id="identity" hidden>
+      <label for="nickname">Ваше имя</label>
+      <input id="nickname" type="text" maxlength="16" autocomplete="nickname" placeholder="Например, Саша" aria-describedby="name-error">
+      <p id="name-error" role="alert"></p>
+    </div>
+    <button id="ready" type="button" disabled>Готов</button>
+    <section id="round" hidden>
+      <div class="round-meta"><p id="progress" class="progress"></p><p id="timer" class="timer"></p></div>
+      <h2 id="question"></h2>
+      <div id="answers"></div>
+      <button id="submit" type="button">Ответить</button>
+      <p id="round-message" class="round-message" role="status" aria-live="polite"></p>
+    </section>
+    <p id="lobby-hint" class="hint">Игра начнётся, когда все игроки будут готовы.</p>
+  </div>
+</main>
+<script src="/player.js"></script>
+</body>
+</html>
