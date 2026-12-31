@@ -6,13 +6,15 @@ var crypto = require('crypto');
 var qr = require('./qr');
 var port = Number(process.env.PORT || 3000);
 var players = [];
-var quizPath = process.env.QUIZ_FILE || path.join(__dirname, '..', 'examples', 'new-year-200.json');
+var quizPath = process.env.QUIZ_FILE || path.join(__dirname, '..', 'examples', 'new-year-50.json');
 var quiz = JSON.parse(fs.readFileSync(quizPath, 'utf8').replace(/^\uFEFF/, ''));
 var quizErrors = require('../editor/format').validate(quiz);
 if (quizErrors.length) { throw new Error('Ошибка файла викторины: ' + quizErrors.join('; ')); }
 function seconds(name, fallback) { var n = Number(process.env[name]); return isFinite(n) && n > 0 ? n * 1000 : fallback * 1000; }
-var game = require('./game')(quiz, { questionMs: seconds('QUESTION_SECONDS', 30), answerMs: seconds('ANSWER_SECONDS', 10), videoMaxMs: seconds('VIDEO_MAX_SECONDS', 120) });
+var game = require('./game')(quiz, { questionMs: seconds('QUESTION_SECONDS', 30), answerMs: seconds('ANSWER_SECONDS', 5), videoMaxMs: seconds('VIDEO_MAX_SECONDS', 120) });
 var files = {
+  '/media/RussoOne-Regular.ttf': ['media/RussoOne-Regular.ttf', 'font/ttf'],
+  '/examples/new-year-50.json': ['examples/new-year-50.json', 'application/json; charset=utf-8'],
   '/media/Lobster-Regular.ttf': ['media/Lobster-Regular.ttf', 'font/ttf'],
   '/': ['app/index.html', 'text/html; charset=utf-8'],
   '/index.html': ['app/index.html', 'text/html; charset=utf-8'],
@@ -48,6 +50,13 @@ function find(id) { return players.filter(function (p) { return p.id === id; })[
 function body(req, cb) { var s = ''; req.on('data', function (chunk) { s += chunk; if (s.length > 4096) { req.destroy(); } }); req.on('end', function () { try { cb(JSON.parse(s || '{}')); } catch (e) { cb({}); } }); }
 http.createServer(function (req, res) {
   var pathname = req.url.split('?')[0];
+  if (req.method === 'GET' && /^\/media\/rebus[0-9]{1,3}\.svg$/.test(pathname)) {
+    fs.readFile(path.join(__dirname, '..', pathname), function (err, data) {
+      if (err) { send(res, 404, { error: 'Ребус не найден' }); return; }
+      res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Content-Security-Policy': "default-src 'none'; sandbox", 'Cache-Control': 'no-store' });
+      res.end(data);
+    }); return;
+  }
   if (req.method === 'GET' && /^\/media\/[a-zA-Z0-9_-][a-zA-Z0-9._-]*\.(png|jpe?g|webp|gif|mp4|webm)$/i.test(pathname) && pathname.indexOf('..') === -1) {
     var file = path.join(__dirname, '..', pathname), ext = path.extname(pathname).toLowerCase();
     var types = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm' };

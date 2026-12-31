@@ -58,7 +58,7 @@
   document.getElementById('reveal').onclick = function () {
     var q = quiz.questions[selected], answer = document.getElementById('preview-answer');
     answer.textContent = 'Правильный ответ: ' + q.correct.map(function (index) { return q.options[index]; }).join(', '); answer.hidden = false; this.hidden = true;
-    if (q.video) { videoTimer = setTimeout(function () { video.hidden = false; video.src = q.video; video.load(); var result = video.play(); if (result && result.catch) { result.catch(function () { document.getElementById('preview-error').textContent = 'Нажмите кнопку воспроизведения видео.'; document.getElementById('preview-error').hidden = false; }); } }, 3000); }
+    if (q.video) { videoTimer = setTimeout(function () { video.hidden = false; video.src = q.video; video.load(); var result = video.play(); if (result && result.catch) { result.catch(function () { document.getElementById('preview-error').textContent = 'Нажмите кнопку воспроизведения видео.'; document.getElementById('preview-error').hidden = false; }); } }, 5000); }
   };
   video.onerror = function () { document.getElementById('preview-error').textContent = 'Не удалось воспроизвести видео. Проверьте адрес и формат.'; document.getElementById('preview-error').hidden = false; };
   document.getElementById('add').onclick = document.getElementById('add-first').onclick = add;

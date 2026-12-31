@@ -1,3 +1,9 @@
+@font-face {
+  font-family: Russo;
+  src: url('/media/RussoOne-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
 * { box-sizing: border-box; }
 body { margin: 0; background: #0c1742; color: #fffaf0; font-family: Arial, sans-serif; }
 .screen {
@@ -154,3 +160,10 @@ button:active { transform: translateY(3px); }
 .lobby h2:after { margin-left: 1vw; }
 @keyframes twinkle { 0%, 100% { opacity: .48; transform: scale(.68); } 50% { opacity: 1; transform: scale(1.12) rotate(24deg); } }
 @media (prefers-reduced-motion: reduce) { .content h1:before, .lobby h2:after { animation: none; } }
+
+body, button, input { font-family: Russo, Arial, sans-serif; font-weight: normal; }
+#game-question, .game-option, .game-top, .game-timer, .game-option.correct, .qr-title, .player, #count { font-weight: normal; }
+.game-option { font-size: 1.86vw; }
+.game-info { font-size: 1.6vw; }
+#game-image { height: 26vh; }
+@media (max-aspect-ratio: 1/1) { .game-option, .game-info { font-size: 4vw; } }

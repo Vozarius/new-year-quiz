@@ -1,3 +1,9 @@
+@font-face {
+  font-family: Russo;
+  src: url('/media/RussoOne-Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
 * { box-sizing: border-box; }
 html, body { min-height: 100%; margin: 0; }
 body { background: #0c1742; color: #142350; font-family: Arial, sans-serif; }
@@ -56,3 +62,6 @@ button:focus, input:focus { outline: 3px solid #ad6d23; outline-offset: 3px; }
 .standing b { margin-left: 12px; }
 #question { word-wrap: break-word; }
 #score { font-weight: bold; text-shadow: 0 1px 5px #081436; }
+
+#round h2, button, .timer, .progress { font-family: Russo, Arial, sans-serif; font-weight: normal; }
+#round h2 { font-size: 24px; }
